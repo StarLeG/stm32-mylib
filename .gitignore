@@ -1,0 +1,32 @@
+# Каталог сборки CMake. STM32CubeMX с системой сборки CMake складывает сюда
+# объектные файлы, CMakeFiles, прошивку .elf и карту памяти .map.
+build/
+
+# Служебные файлы STM32CubeMX и STM32CubeIDE. Настройки проекта лежат в .ioc,
+# эти папки CubeMX создаёт заново и хранить их в репозитории незачем.
+.mxproject
+mx.scratch
+.scratch/
+.settings/
+.vscode/
+*.launch
+*.list
+
+# Сборка STM32CubeIDE и Makefile-проектов: объектники, зависимости,
+# прошивка и отчёты компилятора о расходе стека.
+Debug/
+Release/
+*.o
+*.d
+*.su
+*.cyclo
+*.elf
+*.hex
+*.bin
+*.map
+*.list
+
+# Резервные копии, которые CubeMX оставляет при перегенерации кода.
+*.bak
+*.ioc.bak
+*~
