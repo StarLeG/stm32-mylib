@@ -9,6 +9,7 @@
 | Папка | Что делает | Интерфейс |
 |---|---|---|
 | [EncButton](EncButton/README.md) | Квадратурный энкодер и кнопка, без блокировок | GPIO, опрос 1 мс |
+| [Button](Button/README.md) | Одна кнопка: клик, двойной клик, удержание | GPIO, опрос 1 мс |
 | [ds1307](ds1307/README.md) | Часы реального времени DS1307 | I2C |
 | [rc522](rc522/README.md) | RFID-модуль RC522, карты ISO 14443A | SPI |
 | [EEPROM](EEPROM/README.md) | SPI NOR Flash серии W25Q | SPI |
