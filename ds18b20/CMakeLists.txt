@@ -4,6 +4,7 @@
 add_library(stm32_ds18b20 STATIC Src/ds18b20.c)
 
 target_include_directories(stm32_ds18b20 PUBLIC
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Inc>)
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Inc>
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/..>)
 
 target_link_libraries(stm32_ds18b20 PUBLIC stm32cubemx)

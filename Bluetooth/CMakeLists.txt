@@ -4,6 +4,7 @@
 add_library(stm32_bluetooth STATIC Src/bt_module.c)
 
 target_include_directories(stm32_bluetooth PUBLIC
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Inc>)
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Inc>
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/..>)
 
 target_link_libraries(stm32_bluetooth PUBLIC stm32cubemx)

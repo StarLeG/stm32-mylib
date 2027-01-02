@@ -4,6 +4,7 @@
 add_library(stm32_ds1307 STATIC ds1307.c)
 
 target_include_directories(stm32_ds1307 PUBLIC
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>)
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/..>)
 
 target_link_libraries(stm32_ds1307 PUBLIC stm32cubemx)
