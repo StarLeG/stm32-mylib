@@ -19,8 +19,7 @@ GPRS, HTTP и TCP поверх сотовой сети здесь нет. Есл
 | `Example/sim800_example.c` | Управление реле по SMS с подтверждением |
 
 Положите заголовок в `Core/Inc`, исходник в `Core/Src` и добавьте его в сборку
-(`target_sources()` в CMake или в проект STM32CubeIDE). Заголовок подключает `main.h`
-из проекта CubeMX.
+(`target_sources()` в CMake или в проект STM32CubeIDE).
 
 ## Подключение
 
