@@ -20,7 +20,7 @@
 | [Sensor DHT](Sensor%20DHT/README.md) | Датчики DHT11, DHT22, DHT21 | GPIO + таймер |
 | [ds18b20](ds18b20/README.md) | Термометры DS18B20, шина 1-Wire | GPIO + таймер |
 | [ds1307](ds1307/README.md) | Часы реального времени DS1307 | I2C |
-| [rc522](rc522/README.md) | RFID-модуль RC522, карты ISO 14443A | SPI |
+| [RFID](RFID/README.md) | Модули RC522 (SPI) и PN532 (I2C), карты ISO 14443A | SPI, I2C |
 | [HC-SR04](HC-SR04/README.md) | Ультразвуковой дальномер HC-SR04, 2–400 см | GPIO + таймер |
 | [MPU-6050](MPU-6050/README.md) | Гироскоп и акселерометр MPU-6050 (GY-521) | I2C |
 
@@ -160,7 +160,8 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
 | Sensor DHT | `Sensor DHT` | `stm32_dht` |
 | ds18b20 | `ds18b20` | `stm32_ds18b20` |
 | ds1307 | `ds1307` | `stm32_ds1307` |
-| rc522 | `rc522` | `stm32_rc522` |
+| RC522 | `RFID` | `stm32_rc522` |
+| PN532 | `RFID` | `stm32_pn532` |
 | HC-SR04 | `HC-SR04` | `stm32_hcsr04` |
 | LCD | `LCD16xx` | `stm32_lcd16xx` |
 | SSD1306 | `SSD1306` | `stm32_ssd1306` |
