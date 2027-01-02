@@ -30,6 +30,7 @@
 |---|---|---|
 | [LCD](LCD16xx/README.md) | Символьные дисплеи LCD 1602 и 1604 через PCF8574 | I2C |
 | [SSD1306](SSD1306/README.md) | OLED-дисплей 128×64 на контроллере SSD1306 | I2C |
+| [ILI9341](ILI9341/README.md) | Цветной TFT 240×320, тачскрин по желанию | SPI |
 
 ### Память
 
@@ -165,6 +166,7 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
 | HC-SR04 | `HC-SR04` | `stm32_hcsr04` |
 | LCD | `LCD16xx` | `stm32_lcd16xx` |
 | SSD1306 | `SSD1306` | `stm32_ssd1306` |
+| ILI9341 | `ILI9341` | `stm32_ili9341` |
 | MPU-6050 | `MPU-6050` | `stm32_mpu6050` |
 | EEPROM | `EEPROM` | `stm32_w25q` |
 | Servo | `Servo` | `stm32_servo` |
