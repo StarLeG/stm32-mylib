@@ -23,6 +23,7 @@
 | [rc522](rc522/README.md) | RFID-модуль RC522, карты ISO 14443A | SPI |
 | [HC-SR04](HC-SR04/README.md) | Ультразвуковой дальномер HC-SR04, 2–400 см | GPIO + таймер |
 | [LCD 1602](LCD_1602/README.md) | Символьный дисплей LCD 1602 через PCF8574 | I2C |
+| [MPU-6050](MPU-6050/README.md) | Гироскоп и акселерометр MPU-6050 (GY-521) | I2C |
 
 ### Память
 
@@ -120,6 +121,7 @@
 | rc522 | `stm32_rc522` |
 | HC-SR04 | `stm32_hcsr04` |
 | LCD 1602 | `stm32_lcd1602` |
+| MPU-6050 | `stm32_mpu6050` |
 | EEPROM | `stm32_w25q` |
 | Servo | `stm32_servo` |
 | PWMrelay | `stm32_pwmrelay` |
@@ -159,54 +161,6 @@ git submodule update --remote Lib/stm32-mylib
 ```
 
 После него новый коммит субмодуля коммитится в самом проекте.
-
-Большинство библиотек написано на STM32 HAL. Заголовок семейства выбирает общий
-файл `stm32_family.h` по макросу, который задаёт проект CubeMX. Поддержаны F0, F1,
-F2, F3, F4, F7, G0, G4, H5, H7, L0, L1, L4, L5, U5, WB и WL, причём и в том виде,
-где CubeMX задаёт семейство целиком (`STM32F4xx`), и в том, где он задаёт только
-конкретный чип (`STM32F411xE`). Семейство не из списка останавливает компиляцию.
-Определения GPIO и хэндлы периферии берутся из HAL проекта. PID и Hyst2 от HAL не
-зависят и собираются на любом контроллере.
-
-| Библиотека | Что писать в `target_link_libraries` |
-|---|---|
-| Button | `stm32_button` |
-| EncButton | `stm32_encbutton` |
-| Sensor DHT | `stm32_dht` |
-| ds18b20 | `stm32_ds18b20` |
-| ds1307 | `stm32_ds1307` |
-| rc522 | `stm32_rc522` |
-| HC-SR04 | `stm32_hcsr04` |
-| LCD 1602 | `stm32_lcd1602` |
-| EEPROM | `stm32_w25q` |
-| Servo | `stm32_servo` |
-| PWMrelay | `stm32_pwmrelay` |
-| PID | `stm32_pid` |
-| Hyst2 | `stm32_hyst2` |
-| Bluetooth | `stm32_bluetooth` |
-| WiFi | `stm32_esp01` |
-| GPRS | `stm32_sim800` |
-| Eth | `stm32_w5500` |
-| Modbus RTU | `stm32_modbus_rtu` |
-| Modbus TCP | `stm32_modbus_tcp` |
-
-Несколько библиотек подключаются так же, просто строками ниже. Каждая собирается
-как статическая библиотека и сама берёт HAL и настройки компилятора у цели
-`stm32cubemx`, которую создаёт проект.
-
-Три оговорки:
-
-- Modbus TCP использует драйвер W5500 как транспорт и подтягивает `stm32_w5500`
-  сам. Если W5500 нужен в проекте и сам по себе, подключите `Eth` раньше, чем
-  `ModBus/TCP`, иначе одна и та же цель будет объявлена дважды.
-- PID и Hyst2 написаны на чистом C и от HAL не зависят, поэтому цель
-  `stm32cubemx` не используют. Подключаются они точно так же.
-- Папку `Sensor DHT` указывайте в кавычках: в её имени есть пробел.
-
-  ```cmake
-  add_subdirectory("../../../stm32-mylib/Sensor DHT")
-  target_link_libraries(${CMAKE_PROJECT_NAME} stm32_dht)
-  ```
 
 Большинство библиотек написано на STM32 HAL. Заголовок семейства выбирает общий
 файл `stm32_family.h` по макросу, который задаёт проект CubeMX. Поддержаны F0, F1,
