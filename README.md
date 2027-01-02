@@ -22,8 +22,14 @@
 | [ds1307](ds1307/README.md) | Часы реального времени DS1307 | I2C |
 | [rc522](rc522/README.md) | RFID-модуль RC522, карты ISO 14443A | SPI |
 | [HC-SR04](HC-SR04/README.md) | Ультразвуковой дальномер HC-SR04, 2–400 см | GPIO + таймер |
-| [LCD 1602](LCD_1602/README.md) | Символьный дисплей LCD 1602 через PCF8574 | I2C |
 | [MPU-6050](MPU-6050/README.md) | Гироскоп и акселерометр MPU-6050 (GY-521) | I2C |
+
+### Дисплеи
+
+| Папка | Что делает | Интерфейс |
+|---|---|---|
+| [LCD 1602](LCD_1602/README.md) | Символьный дисплей LCD 1602 через PCF8574 | I2C |
+| [SSD1306](SSD1306/README.md) | OLED-дисплей 128×64 на контроллере SSD1306 | I2C |
 
 ### Память
 
@@ -157,6 +163,7 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
 | rc522 | `rc522` | `stm32_rc522` |
 | HC-SR04 | `HC-SR04` | `stm32_hcsr04` |
 | LCD 1602 | `LCD_1602` | `stm32_lcd1602` |
+| SSD1306 | `SSD1306` | `stm32_ssd1306` |
 | MPU-6050 | `MPU-6050` | `stm32_mpu6050` |
 | EEPROM | `EEPROM` | `stm32_w25q` |
 | Servo | `Servo` | `stm32_servo` |
