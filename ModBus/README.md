@@ -20,7 +20,6 @@
 ## Modbus RTU
 
 Файлы: `RTU/Inc/modbus_rtu.h`, `RTU/Src/modbus_rtu.c`. Примеры — `RTU/Example/`.
-Заголовок подключает `main.h` из проекта CubeMX.
 
 ### Подключение
 
