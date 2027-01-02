@@ -55,6 +55,12 @@
 | [Eth](Eth/README.md) | Ethernet-модуль W5500, TCP-сокеты | SPI |
 | [ModBus](ModBus/README.md) | Modbus RTU (RS485) и Modbus TCP | USART, W5500 |
 
+### Инструменты
+
+| Папка | Что делает | Интерфейс |
+|---|---|---|
+| [I2C Tools](I2C_TOOLS/README.md) | Диагностика шины I2C: сканер, дамп, восстановление | I2C |
+
 ## Как подключить к проекту CubeMX
 
 Проект должен быть сгенерирован STM32CubeMX с системой сборки CMake. Исходники
@@ -133,6 +139,7 @@
 | Eth | `stm32_w5500` |
 | Modbus RTU | `stm32_modbus_rtu` |
 | Modbus TCP | `stm32_modbus_tcp` |
+| I2C Tools | `stm32_i2c_tools` |
 
 Несколько библиотек подключаются так же, каждая своим `add_subdirectory` и своей
 целью в том же `target_link_libraries`. Каждая собирается как статическая
