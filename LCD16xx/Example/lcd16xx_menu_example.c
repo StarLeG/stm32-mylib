@@ -12,7 +12,7 @@
    фазы A и B местами. */
 
 #include "main.h"
-#include "lcd1602.h"
+#include "lcd16xx.h"
 #include "encbutton.h"
 
 #include <stdio.h>
@@ -20,7 +20,7 @@
 extern I2C_HandleTypeDef hi2c1;
 
 /* USER CODE BEGIN PV */
-static LCD1602 lcd;
+static Lcd16xx lcd;
 static EncButton encoder;
 
 typedef enum {
@@ -57,20 +57,20 @@ static void menuDraw(void)
     } else {
         snprintf(line, sizeof(line), "* %-13s", menuTitles[menuIndex]);
     }
-    LCD1602_PrintAt(&lcd, 0, 0, line);
+    Lcd16xx_PrintAt(&lcd, 0, 0, line);
 
     if (menuIndex == 3U) {
         snprintf(line, sizeof(line), "%-16s", menuValues[3] != 0 ? "on" : "off");
     } else {
         snprintf(line, sizeof(line), "%-16d", menuValues[menuIndex]);
     }
-    LCD1602_PrintAt(&lcd, 0, 1, line);
+    Lcd16xx_PrintAt(&lcd, 0, 1, line);
 }
 
 /* Вызвать после MX_I2C1_Init() и MX_GPIO_Init() */
 void menuSetup(void)
 {
-    LCD1602_Init(&lcd, &hi2c1, 0x27); /* или 0x3F, если экран молчит */
+    Lcd16xx_Init(&lcd, &hi2c1, 0x27, LCD16XX_1602); /* или 0x3F, если экран молчит */
     encButtonInit(&encoder);
 
     menuDraw();

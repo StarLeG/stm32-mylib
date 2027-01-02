@@ -1,4 +1,4 @@
-#include "lcd1602.h"
+#include "lcd16xx.h"
 
 /* ---------- Внутренние константы ---------- */
 
@@ -19,7 +19,7 @@
 
 /* ---------- Внутренние функции ---------- */
 
-static HAL_StatusTypeDef lcd_sendNibble(const LCD1602 *lcd, uint8_t nibble, uint8_t rs)
+static HAL_StatusTypeDef lcd_sendNibble(const Lcd16xx *lcd, uint8_t nibble, uint8_t rs)
 {
     uint8_t data = (uint8_t)((nibble & 0x0FU) << 4);
     if (rs) {
@@ -43,7 +43,7 @@ static HAL_StatusTypeDef lcd_sendNibble(const LCD1602 *lcd, uint8_t nibble, uint
     return HAL_OK;
 }
 
-static HAL_StatusTypeDef lcd_sendByte(const LCD1602 *lcd, uint8_t byte, uint8_t rs)
+static HAL_StatusTypeDef lcd_sendByte(const Lcd16xx *lcd, uint8_t byte, uint8_t rs)
 {
     if (lcd_sendNibble(lcd, (uint8_t)(byte >> 4), rs) != HAL_OK) {
         return HAL_ERROR;
@@ -51,19 +51,20 @@ static HAL_StatusTypeDef lcd_sendByte(const LCD1602 *lcd, uint8_t byte, uint8_t 
     return lcd_sendNibble(lcd, (uint8_t)(byte & 0x0FU), rs);
 }
 
-static HAL_StatusTypeDef lcd_writeCommand(const LCD1602 *lcd, uint8_t cmd)
+static HAL_StatusTypeDef lcd_writeCommand(const Lcd16xx *lcd, uint8_t cmd)
 {
     return lcd_sendByte(lcd, cmd, 0);
 }
 
-static HAL_StatusTypeDef lcd_writeData(const LCD1602 *lcd, uint8_t data)
+static HAL_StatusTypeDef lcd_writeData(const Lcd16xx *lcd, uint8_t data)
 {
     return lcd_sendByte(lcd, data, 1);
 }
 
 /* ---------- Публичные функции ---------- */
 
-HAL_StatusTypeDef LCD1602_Init(LCD1602 *lcd, I2C_HandleTypeDef *i2c, uint8_t address)
+HAL_StatusTypeDef Lcd16xx_Init(Lcd16xx *lcd, I2C_HandleTypeDef *i2c,
+                             uint8_t address, Lcd16xxType type)
 {
     if (lcd == NULL || i2c == NULL) {
         return HAL_ERROR;
@@ -75,6 +76,7 @@ HAL_StatusTypeDef LCD1602_Init(LCD1602 *lcd, I2C_HandleTypeDef *i2c, uint8_t add
     lcd->i2c = i2c;
     lcd->address = address;
     lcd->backlight = 1;  /* подсветка включена по умолчанию */
+    lcd->type = type;
 
     HAL_Delay(50);  /* ожидание питания дисплея */
 
@@ -86,18 +88,19 @@ HAL_StatusTypeDef LCD1602_Init(LCD1602 *lcd, I2C_HandleTypeDef *i2c, uint8_t add
     lcd_sendNibble(lcd, 0x03, 0);
     lcd_sendNibble(lcd, 0x02, 0);  /* переход в 4-битный режим */
 
-    /* Настройка дисплея */
+    /* Настройка дисплея. Бит N один и тот же для двух и четырёх строк:
+       у 1604 вторая пара строк включается раскладкой памяти, а не им. */
     lcd_writeCommand(lcd, LCD_CMD_FUNCTION_SET);
     lcd_writeCommand(lcd, LCD_CMD_DISPLAY_OFF);
     lcd_writeCommand(lcd, LCD_CMD_CLEAR);
-    HAL_Delay(LCD1602_CLEAR_DELAY_MS);
+    HAL_Delay(LCD16XX_CLEAR_DELAY_MS);
     lcd_writeCommand(lcd, LCD_CMD_ENTRY_MODE);
     lcd_writeCommand(lcd, LCD_CMD_DISPLAY_ON);
 
     return HAL_OK;
 }
 
-HAL_StatusTypeDef LCD1602_Clear(const LCD1602 *lcd)
+HAL_StatusTypeDef Lcd16xx_Clear(const Lcd16xx *lcd)
 {
     if (lcd == NULL) {
         return HAL_ERROR;
@@ -105,11 +108,11 @@ HAL_StatusTypeDef LCD1602_Clear(const LCD1602 *lcd)
     if (lcd_writeCommand(lcd, LCD_CMD_CLEAR) != HAL_OK) {
         return HAL_ERROR;
     }
-    HAL_Delay(LCD1602_CLEAR_DELAY_MS);
+    HAL_Delay(LCD16XX_CLEAR_DELAY_MS);
     return HAL_OK;
 }
 
-HAL_StatusTypeDef LCD1602_Home(const LCD1602 *lcd)
+HAL_StatusTypeDef Lcd16xx_Home(const Lcd16xx *lcd)
 {
     if (lcd == NULL) {
         return HAL_ERROR;
@@ -117,22 +120,28 @@ HAL_StatusTypeDef LCD1602_Home(const LCD1602 *lcd)
     if (lcd_writeCommand(lcd, LCD_CMD_HOME) != HAL_OK) {
         return HAL_ERROR;
     }
-    HAL_Delay(LCD1602_CLEAR_DELAY_MS);
+    HAL_Delay(LCD16XX_CLEAR_DELAY_MS);
     return HAL_OK;
 }
 
-HAL_StatusTypeDef LCD1602_SetCursor(const LCD1602 *lcd, uint8_t col, uint8_t row)
+HAL_StatusTypeDef Lcd16xx_SetCursor(const Lcd16xx *lcd, uint8_t col, uint8_t row)
 {
-    if (lcd == NULL || col > 15U || row > 1U) {
+    /* 1602 хранит строки с адресов 0x00 и 0x40.
+       1604 занимает в памяти четыре строки по 20 символов: видимые 16
+       идут с адресов 0x00, 0x40, 0x14 и 0x54. */
+    static const uint8_t rows1602[] = { 0x00U, 0x40U };
+    static const uint8_t rows1604[] = { 0x00U, 0x40U, 0x14U, 0x54U };
+    uint8_t lastRow = (lcd->type == LCD16XX_1604) ? 3U : 1U;
+    const uint8_t *rows = (lcd->type == LCD16XX_1604) ? rows1604 : rows1602;
+
+    if (lcd == NULL || col > 15U || row > lastRow) {
         return HAL_ERROR;
     }
 
-    static const uint8_t row_offsets[] = {0x00U, 0x40U};
-    uint8_t addr = (uint8_t)(LCD_CMD_SET_DDRAM | (row_offsets[row] + col));
-    return lcd_writeCommand(lcd, addr);
+    return lcd_writeCommand(lcd, (uint8_t)(LCD_CMD_SET_DDRAM | (rows[row] + col)));
 }
 
-HAL_StatusTypeDef LCD1602_Print(const LCD1602 *lcd, const char *str)
+HAL_StatusTypeDef Lcd16xx_Print(const Lcd16xx *lcd, const char *str)
 {
     if (lcd == NULL || str == NULL) {
         return HAL_ERROR;
@@ -145,20 +154,20 @@ HAL_StatusTypeDef LCD1602_Print(const LCD1602 *lcd, const char *str)
     return HAL_OK;
 }
 
-HAL_StatusTypeDef LCD1602_PrintAt(const LCD1602 *lcd, uint8_t col, uint8_t row, const char *str)
+HAL_StatusTypeDef Lcd16xx_PrintAt(const Lcd16xx *lcd, uint8_t col, uint8_t row, const char *str)
 {
-    if (LCD1602_SetCursor(lcd, col, row) != HAL_OK) {
+    if (Lcd16xx_SetCursor(lcd, col, row) != HAL_OK) {
         return HAL_ERROR;
     }
-    return LCD1602_Print(lcd, str);
+    return Lcd16xx_Print(lcd, str);
 }
 
-HAL_StatusTypeDef LCD1602_Backlight(const LCD1602 *lcd, bool on)
+HAL_StatusTypeDef Lcd16xx_Backlight(const Lcd16xx *lcd, bool on)
 {
     if (lcd == NULL) {
         return HAL_ERROR;
     }
-    LCD1602 *mutable_lcd = (LCD1602 *)lcd;
+    Lcd16xx *mutable_lcd = (Lcd16xx *)lcd;
     mutable_lcd->backlight = on ? 1U : 0U;
 
     /* Отправляем пустой байт, чтобы обновить состояние подсветки */
@@ -166,7 +175,7 @@ HAL_StatusTypeDef LCD1602_Backlight(const LCD1602 *lcd, bool on)
     return HAL_I2C_Master_Transmit(lcd->i2c, (uint16_t)(lcd->address << 1), &data, 1, 10);
 }
 
-HAL_StatusTypeDef LCD1602_Display(const LCD1602 *lcd, bool on)
+HAL_StatusTypeDef Lcd16xx_Display(const Lcd16xx *lcd, bool on)
 {
     if (lcd == NULL) {
         return HAL_ERROR;
@@ -175,7 +184,7 @@ HAL_StatusTypeDef LCD1602_Display(const LCD1602 *lcd, bool on)
     return lcd_writeCommand(lcd, cmd);
 }
 
-HAL_StatusTypeDef LCD1602_Cursor(const LCD1602 *lcd, bool on)
+HAL_StatusTypeDef Lcd16xx_Cursor(const Lcd16xx *lcd, bool on)
 {
     if (lcd == NULL) {
         return HAL_ERROR;
@@ -184,7 +193,7 @@ HAL_StatusTypeDef LCD1602_Cursor(const LCD1602 *lcd, bool on)
     return lcd_writeCommand(lcd, cmd);
 }
 
-HAL_StatusTypeDef LCD1602_Blink(const LCD1602 *lcd, bool on)
+HAL_StatusTypeDef Lcd16xx_Blink(const Lcd16xx *lcd, bool on)
 {
     if (lcd == NULL) {
         return HAL_ERROR;
@@ -193,7 +202,7 @@ HAL_StatusTypeDef LCD1602_Blink(const LCD1602 *lcd, bool on)
     return lcd_writeCommand(lcd, cmd);
 }
 
-HAL_StatusTypeDef LCD1602_CreateChar(const LCD1602 *lcd, uint8_t location, const uint8_t charmap[])
+HAL_StatusTypeDef Lcd16xx_CreateChar(const Lcd16xx *lcd, uint8_t location, const uint8_t charmap[])
 {
     if (lcd == NULL || charmap == NULL || location > 7U) {
         return HAL_ERROR;

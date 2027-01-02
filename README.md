@@ -28,7 +28,7 @@
 
 | Папка | Что делает | Интерфейс |
 |---|---|---|
-| [LCD 1602](LCD_1602/README.md) | Символьный дисплей LCD 1602 через PCF8574 | I2C |
+| [LCD](LCD16xx/README.md) | Символьные дисплеи LCD 1602 и 1604 через PCF8574 | I2C |
 | [SSD1306](SSD1306/README.md) | OLED-дисплей 128×64 на контроллере SSD1306 | I2C |
 
 ### Память
@@ -124,12 +124,12 @@ add_subdirectory(Lib/stm32-mylib/ds18b20)
 ```cmake
 # так нельзя: EncButton станет каталогом сборки, а не библиотекой
 add_subdirectory(
-    Lib/stm32-mylib/LCD_1602
+    Lib/stm32-mylib/LCD16xx
     Lib/stm32-mylib/EncButton
 )
 
 # так правильно: по вызову на библиотеку
-add_subdirectory(Lib/stm32-mylib/LCD_1602)
+add_subdirectory(Lib/stm32-mylib/LCD16xx)
 add_subdirectory(Lib/stm32-mylib/EncButton)
 ```
 
@@ -162,7 +162,7 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
 | ds1307 | `ds1307` | `stm32_ds1307` |
 | rc522 | `rc522` | `stm32_rc522` |
 | HC-SR04 | `HC-SR04` | `stm32_hcsr04` |
-| LCD 1602 | `LCD_1602` | `stm32_lcd1602` |
+| LCD | `LCD16xx` | `stm32_lcd16xx` |
 | SSD1306 | `SSD1306` | `stm32_ssd1306` |
 | MPU-6050 | `MPU-6050` | `stm32_mpu6050` |
 | EEPROM | `EEPROM` | `stm32_w25q` |
