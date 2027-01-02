@@ -22,6 +22,7 @@
 | [Hyst2](Hyst2/README.md) | Двухступенчатый регулятор с гистерезисом | чистый C |
 | [PWMrelay](PWMrelay/README.md) | Низкочастотный ШИМ для реле | GPIO, HAL_GetTick |
 | [Bluetooth](Bluetooth/README.md) | Модули HC-05 и HC-06, обмен и AT-настройка | USART |
+| [WiFi](WiFi/README.md) | Модуль ESP-01 (ESP8266): Wi-Fi и TCP-клиент | USART |
 
 ## Как подключить
 
