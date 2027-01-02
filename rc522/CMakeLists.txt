@@ -4,6 +4,7 @@
 add_library(stm32_rc522 STATIC Scr/rc522.c)
 
 target_include_directories(stm32_rc522 PUBLIC
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Inc>)
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Inc>
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/..>)
 
 target_link_libraries(stm32_rc522 PUBLIC stm32cubemx)

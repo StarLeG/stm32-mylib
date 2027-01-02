@@ -4,6 +4,7 @@
 add_library(stm32_button STATIC Src/button.c)
 
 target_include_directories(stm32_button PUBLIC
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Inc>)
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Inc>
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/..>)
 
 target_link_libraries(stm32_button PUBLIC stm32cubemx)

@@ -5,6 +5,7 @@
 add_library(stm32_dht STATIC Src/dht.c)
 
 target_include_directories(stm32_dht PUBLIC
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Inc>)
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Inc>
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/..>)
 
 target_link_libraries(stm32_dht PUBLIC stm32cubemx)

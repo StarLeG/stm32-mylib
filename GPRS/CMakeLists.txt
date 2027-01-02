@@ -4,6 +4,7 @@
 add_library(stm32_sim800 STATIC Src/sim800.c)
 
 target_include_directories(stm32_sim800 PUBLIC
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Inc>)
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Inc>
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/..>)
 
 target_link_libraries(stm32_sim800 PUBLIC stm32cubemx)
