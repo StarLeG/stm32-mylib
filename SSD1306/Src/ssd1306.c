@@ -1,0 +1,294 @@
+#include "ssd1306.h"
+
+#include <string.h>
+
+/* Управляющий байт перед командой: Co = 0, D/C# = 0 */
+#define CONTROL_COMMAND 0x00U
+/* Управляющий байт перед данными: Co = 0, D/C# = 1 */
+#define CONTROL_DATA 0x40U
+
+#define I2C_TIMEOUT_MS 100U
+
+/* Команды контроллера SSD1306 */
+#define CMD_DISPLAY_OFF        0xAEU
+#define CMD_DISPLAY_ON         0xAFU
+#define CMD_MEMORY_MODE        0x20U
+#define CMD_COLUMN_ADDRESS     0x21U
+#define CMD_PAGE_ADDRESS       0x22U
+#define CMD_CHARGE_PUMP        0x8DU
+#define CMD_SET_CONTRAST       0x81U
+#define CMD_NORMAL_DISPLAY     0xA6U
+#define CMD_ENTIRE_DISPLAY_OFF 0xA4U
+#define CMD_SEGMENT_REMAP      0xA1U
+#define CMD_COM_SCAN_DEC       0xC8U
+#define CMD_SET_MULTIPLEX      0xA8U
+#define CMD_DISPLAY_OFFSET     0xD3U
+#define CMD_SET_START_LINE     0x40U
+#define CMD_COM_PINS           0xDAU
+#define CMD_SET_CLOCK_DIV      0xD5U
+#define CMD_SET_PRECHARGE      0xD9U
+#define CMD_SET_VCOM_DETECT    0xDBU
+#define CMD_DEACTIVATE_SCROLL  0x2EU
+
+/* Шрифт 5x7: пять столбцов на символ, младший бит столбца - верхняя
+   точка. Покрыты символы от пробела (0x20) до тильды (0x7E). */
+static const uint8_t font5x7[][5] = {
+    { 0x00, 0x00, 0x00, 0x00, 0x00 }, /*   */
+    { 0x00, 0x00, 0x5F, 0x00, 0x00 }, /* ! */
+    { 0x00, 0x07, 0x00, 0x07, 0x00 }, /* " */
+    { 0x14, 0x7F, 0x14, 0x7F, 0x14 }, /* # */
+    { 0x24, 0x2A, 0x7F, 0x2A, 0x12 }, /* $ */
+    { 0x23, 0x13, 0x08, 0x64, 0x62 }, /* % */
+    { 0x36, 0x49, 0x55, 0x22, 0x50 }, /* & */
+    { 0x00, 0x05, 0x03, 0x00, 0x00 }, /* ' */
+    { 0x00, 0x1C, 0x22, 0x41, 0x00 }, /* ( */
+    { 0x00, 0x41, 0x22, 0x1C, 0x00 }, /* ) */
+    { 0x14, 0x08, 0x3E, 0x08, 0x14 }, /* * */
+    { 0x08, 0x08, 0x3E, 0x08, 0x08 }, /* + */
+    { 0x00, 0x50, 0x30, 0x00, 0x00 }, /* , */
+    { 0x08, 0x08, 0x08, 0x08, 0x08 }, /* - */
+    { 0x00, 0x60, 0x60, 0x00, 0x00 }, /* . */
+    { 0x20, 0x10, 0x08, 0x04, 0x02 }, /* / */
+    { 0x3E, 0x51, 0x49, 0x45, 0x3E }, /* 0 */
+    { 0x00, 0x42, 0x7F, 0x40, 0x00 }, /* 1 */
+    { 0x42, 0x61, 0x51, 0x49, 0x46 }, /* 2 */
+    { 0x21, 0x41, 0x45, 0x4B, 0x31 }, /* 3 */
+    { 0x18, 0x14, 0x12, 0x7F, 0x10 }, /* 4 */
+    { 0x27, 0x45, 0x45, 0x45, 0x39 }, /* 5 */
+    { 0x3C, 0x4A, 0x49, 0x49, 0x30 }, /* 6 */
+    { 0x01, 0x71, 0x09, 0x05, 0x03 }, /* 7 */
+    { 0x36, 0x49, 0x49, 0x49, 0x36 }, /* 8 */
+    { 0x06, 0x49, 0x49, 0x29, 0x1E }, /* 9 */
+    { 0x00, 0x36, 0x36, 0x00, 0x00 }, /* : */
+    { 0x00, 0x56, 0x36, 0x00, 0x00 }, /* ; */
+    { 0x08, 0x14, 0x22, 0x41, 0x00 }, /* < */
+    { 0x14, 0x14, 0x14, 0x14, 0x14 }, /* = */
+    { 0x00, 0x41, 0x22, 0x14, 0x08 }, /* > */
+    { 0x02, 0x01, 0x51, 0x09, 0x06 }, /* ? */
+    { 0x32, 0x49, 0x79, 0x41, 0x3E }, /* @ */
+    { 0x7E, 0x11, 0x11, 0x11, 0x7E }, /* A */
+    { 0x7F, 0x49, 0x49, 0x49, 0x36 }, /* B */
+    { 0x3E, 0x41, 0x41, 0x41, 0x22 }, /* C */
+    { 0x7F, 0x41, 0x41, 0x22, 0x1C }, /* D */
+    { 0x7F, 0x49, 0x49, 0x49, 0x41 }, /* E */
+    { 0x7F, 0x09, 0x09, 0x09, 0x01 }, /* F */
+    { 0x3E, 0x41, 0x49, 0x49, 0x7A }, /* G */
+    { 0x7F, 0x08, 0x08, 0x08, 0x7F }, /* H */
+    { 0x00, 0x41, 0x7F, 0x41, 0x00 }, /* I */
+    { 0x20, 0x40, 0x41, 0x3F, 0x01 }, /* J */
+    { 0x7F, 0x08, 0x14, 0x22, 0x41 }, /* K */
+    { 0x7F, 0x40, 0x40, 0x40, 0x40 }, /* L */
+    { 0x7F, 0x02, 0x0C, 0x02, 0x7F }, /* M */
+    { 0x7F, 0x04, 0x08, 0x10, 0x7F }, /* N */
+    { 0x3E, 0x41, 0x41, 0x41, 0x3E }, /* O */
+    { 0x7F, 0x09, 0x09, 0x09, 0x06 }, /* P */
+    { 0x3E, 0x41, 0x51, 0x21, 0x5E }, /* Q */
+    { 0x7F, 0x09, 0x19, 0x29, 0x46 }, /* R */
+    { 0x46, 0x49, 0x49, 0x49, 0x31 }, /* S */
+    { 0x01, 0x01, 0x7F, 0x01, 0x01 }, /* T */
+    { 0x3F, 0x40, 0x40, 0x40, 0x3F }, /* U */
+    { 0x1F, 0x20, 0x40, 0x20, 0x1F }, /* V */
+    { 0x3F, 0x40, 0x38, 0x40, 0x3F }, /* W */
+    { 0x63, 0x14, 0x08, 0x14, 0x63 }, /* X */
+    { 0x07, 0x08, 0x70, 0x08, 0x07 }, /* Y */
+    { 0x61, 0x51, 0x49, 0x45, 0x43 }, /* Z */
+    { 0x00, 0x7F, 0x41, 0x41, 0x00 }, /* [ */
+    { 0x02, 0x04, 0x08, 0x10, 0x20 }, /* \ */
+    { 0x00, 0x41, 0x41, 0x7F, 0x00 }, /* ] */
+    { 0x04, 0x02, 0x01, 0x02, 0x04 }, /* ^ */
+    { 0x40, 0x40, 0x40, 0x40, 0x40 }, /* _ */
+    { 0x00, 0x01, 0x02, 0x04, 0x00 }, /* ` */
+    { 0x20, 0x54, 0x54, 0x54, 0x78 }, /* a */
+    { 0x7F, 0x48, 0x44, 0x44, 0x38 }, /* b */
+    { 0x38, 0x44, 0x44, 0x44, 0x20 }, /* c */
+    { 0x38, 0x44, 0x44, 0x48, 0x7F }, /* d */
+    { 0x38, 0x54, 0x54, 0x54, 0x18 }, /* e */
+    { 0x08, 0x7E, 0x09, 0x01, 0x02 }, /* f */
+    { 0x0C, 0x52, 0x52, 0x52, 0x3E }, /* g */
+    { 0x7F, 0x08, 0x04, 0x04, 0x78 }, /* h */
+    { 0x00, 0x44, 0x7D, 0x40, 0x00 }, /* i */
+    { 0x20, 0x40, 0x44, 0x3D, 0x00 }, /* j */
+    { 0x7F, 0x10, 0x28, 0x44, 0x00 }, /* k */
+    { 0x00, 0x41, 0x7F, 0x40, 0x00 }, /* l */
+    { 0x7C, 0x04, 0x18, 0x04, 0x78 }, /* m */
+    { 0x7C, 0x08, 0x04, 0x04, 0x78 }, /* n */
+    { 0x38, 0x44, 0x44, 0x44, 0x38 }, /* o */
+    { 0x7C, 0x14, 0x14, 0x14, 0x08 }, /* p */
+    { 0x08, 0x14, 0x14, 0x18, 0x7C }, /* q */
+    { 0x7C, 0x08, 0x04, 0x04, 0x08 }, /* r */
+    { 0x48, 0x54, 0x54, 0x54, 0x20 }, /* s */
+    { 0x04, 0x3F, 0x44, 0x40, 0x20 }, /* t */
+    { 0x3C, 0x40, 0x40, 0x20, 0x7C }, /* u */
+    { 0x1C, 0x20, 0x40, 0x20, 0x1C }, /* v */
+    { 0x3C, 0x40, 0x30, 0x40, 0x3C }, /* w */
+    { 0x44, 0x28, 0x10, 0x28, 0x44 }, /* x */
+    { 0x0C, 0x50, 0x50, 0x50, 0x3C }, /* y */
+    { 0x44, 0x64, 0x54, 0x4C, 0x44 }, /* z */
+    { 0x00, 0x08, 0x36, 0x41, 0x00 }, /* { */
+    { 0x00, 0x00, 0x7F, 0x00, 0x00 }, /* | */
+    { 0x00, 0x41, 0x36, 0x08, 0x00 }, /* } */
+    { 0x08, 0x08, 0x2A, 0x1C, 0x08 }  /* ~ */
+};
+
+static HAL_StatusTypeDef sendCommand(Ssd1306 *oled, uint8_t command)
+{
+    uint8_t data[2] = { CONTROL_COMMAND, command };
+
+    return HAL_I2C_Master_Transmit(oled->i2c, (uint16_t)(oled->address << 1),
+                                   data, sizeof(data), I2C_TIMEOUT_MS);
+}
+
+HAL_StatusTypeDef ssd1306Init(Ssd1306 *oled, I2C_HandleTypeDef *i2c, uint8_t address)
+{
+    /* Последовательность из документации контроллера для панели 128x64 */
+    static const uint8_t sequence[] = {
+        CMD_DISPLAY_OFF,
+        CMD_SET_CLOCK_DIV, 0x80U,
+        CMD_SET_MULTIPLEX, 0x3FU,
+        CMD_DISPLAY_OFFSET, 0x00U,
+        CMD_SET_START_LINE,
+        CMD_CHARGE_PUMP, 0x14U,
+        CMD_MEMORY_MODE, 0x00U,
+        CMD_SEGMENT_REMAP,
+        CMD_COM_SCAN_DEC,
+        CMD_COM_PINS, 0x12U,
+        CMD_SET_CONTRAST, 0xCFU,
+        CMD_SET_PRECHARGE, 0xF1U,
+        CMD_SET_VCOM_DETECT, 0x40U,
+        CMD_ENTIRE_DISPLAY_OFF,
+        CMD_NORMAL_DISPLAY,
+        CMD_DEACTIVATE_SCROLL,
+        CMD_DISPLAY_ON
+    };
+    uint8_t i;
+
+    if (oled == NULL || i2c == NULL) {
+        return HAL_ERROR;
+    }
+
+    oled->i2c = i2c;
+    oled->address = address;
+
+    if (HAL_I2C_IsDeviceReady(i2c, (uint16_t)(address << 1), 3, I2C_TIMEOUT_MS)
+        != HAL_OK) {
+        return HAL_ERROR; /* дисплей не ответил на свой адрес */
+    }
+
+    for (i = 0; i < sizeof(sequence); i++) {
+        if (sendCommand(oled, sequence[i]) != HAL_OK) {
+            return HAL_ERROR;
+        }
+    }
+
+    ssd1306Clear(oled);
+
+    return ssd1306Update(oled);
+}
+
+HAL_StatusTypeDef ssd1306Update(Ssd1306 *oled)
+{
+    uint8_t chunk[17];
+    uint16_t offset;
+
+    if (oled == NULL) {
+        return HAL_ERROR;
+    }
+
+    /* Весь буфер лежит в виде страниц подряд: задаём окно на полный экран */
+    if (sendCommand(oled, CMD_COLUMN_ADDRESS) != HAL_OK
+        || sendCommand(oled, 0) != HAL_OK
+        || sendCommand(oled, SSD1306_WIDTH - 1U) != HAL_OK
+        || sendCommand(oled, CMD_PAGE_ADDRESS) != HAL_OK
+        || sendCommand(oled, 0) != HAL_OK
+        || sendCommand(oled, (SSD1306_HEIGHT / 8U) - 1U) != HAL_OK) {
+        return HAL_ERROR;
+    }
+
+    /* Данные идут порциями по 16 байт: столько влезает в одну посылку I2C
+       вместе с управляющим байтом */
+    for (offset = 0; offset < sizeof(oled->buffer); offset += 16U) {
+        chunk[0] = CONTROL_DATA;
+        memcpy(&chunk[1], &oled->buffer[offset], 16U);
+
+        if (HAL_I2C_Master_Transmit(oled->i2c, (uint16_t)(oled->address << 1),
+                                    chunk, sizeof(chunk), I2C_TIMEOUT_MS) != HAL_OK) {
+            return HAL_ERROR;
+        }
+    }
+
+    return HAL_OK;
+}
+
+void ssd1306Clear(Ssd1306 *oled)
+{
+    memset(oled->buffer, 0, sizeof(oled->buffer));
+}
+
+void ssd1306DrawPixel(Ssd1306 *oled, uint8_t x, uint8_t y, bool on)
+{
+    uint16_t index;
+    uint8_t mask;
+
+    if (x >= SSD1306_WIDTH || y >= SSD1306_HEIGHT) {
+        return;
+    }
+
+    /* В буфере байт хранит 8 пикселей одного столбца, страницы идут по вертикали */
+    index = (uint16_t)x + (uint16_t)(y / 8U) * SSD1306_WIDTH;
+    mask = (uint8_t)(1U << (y % 8U));
+
+    if (on) {
+        oled->buffer[index] |= mask;
+    } else {
+        oled->buffer[index] &= (uint8_t)~mask;
+    }
+}
+
+void ssd1306DrawRect(Ssd1306 *oled, uint8_t x0, uint8_t y0,
+                     uint8_t x1, uint8_t y1, bool fill)
+{
+    uint8_t x;
+    uint8_t y;
+
+    for (y = y0; y <= y1; y++) {
+        for (x = x0; x <= x1; x++) {
+            if (fill || x == x0 || x == x1 || y == y0 || y == y1) {
+                ssd1306DrawPixel(oled, x, y, true);
+            }
+        }
+    }
+}
+
+void ssd1306DrawChar(Ssd1306 *oled, uint8_t x, uint8_t y, char symbol)
+{
+    uint8_t column;
+    uint8_t row;
+    uint8_t bits;
+
+    if (symbol < ' ' || symbol > '~') {
+        symbol = ' '; /* символ вне шрифта рисуем пробелом */
+    }
+
+    for (column = 0; column < 5U; column++) {
+        bits = font5x7[(uint8_t)symbol - (uint8_t)' '][column];
+
+        for (row = 0; row < 7U; row++) {
+            if ((bits & (uint8_t)(1U << row)) != 0U) {
+                ssd1306DrawPixel(oled, (uint8_t)(x + column), (uint8_t)(y + row), true);
+            }
+        }
+    }
+}
+
+void ssd1306DrawString(Ssd1306 *oled, uint8_t x, uint8_t y, const char *text)
+{
+    while (*text != '\0') {
+        ssd1306DrawChar(oled, x, y, *text);
+        text++;
+
+        if (x > SSD1306_WIDTH - SSD1306_FONT_WIDTH) {
+            break; /* следующий символ уже не поместится */
+        }
+        x = (uint8_t)(x + SSD1306_FONT_WIDTH);
+    }
+}
