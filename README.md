@@ -21,6 +21,7 @@
 | [ds18b20](ds18b20/README.md) | Термометры DS18B20, шина 1-Wire | GPIO + таймер |
 | [ds1307](ds1307/README.md) | Часы реального времени DS1307 | I2C |
 | [rc522](rc522/README.md) | RFID-модуль RC522, карты ISO 14443A | SPI |
+| [HC-SR04](HC-SR04/README.md) | Ультразвуковой дальномер HC-SR04, 2–400 см | GPIO + таймер |
 
 ### Память
 
