@@ -1,7 +1,13 @@
 #ifndef W25Q_H
 #define W25Q_H
 
-#include "stm32f4xx_hal.h"   // при необходимости замените на ваш серию HAL
+#if defined(STM32F1xx)
+#include "stm32f1xx_hal.h"
+#elif defined(STM32F4xx)
+#include "stm32f4xx_hal.h"
+#else
+#error "Unsupported STM32 family"
+#endif
 #include <stdint.h>
 #include <stdbool.h>
 

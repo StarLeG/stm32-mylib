@@ -19,8 +19,7 @@
 | `Example/esp01_example.c` | Подключение к сети и обмен с TCP-сервером |
 
 Положите заголовок в `Core/Inc`, исходник в `Core/Src` и добавьте его в сборку
-(`target_sources()` в CMake или в проект STM32CubeIDE). Заголовок подключает `main.h`
-из проекта CubeMX.
+(`target_sources()` в CMake или в проект STM32CubeIDE).
 
 ## Подключение
 

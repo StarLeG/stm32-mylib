@@ -81,7 +81,13 @@
 
 #include <stdint.h>
 
-#include "main.h" /* HAL и определения GPIO из проекта CubeMX */
+#if defined(STM32F1xx)
+#include "stm32f1xx_hal.h"
+#elif defined(STM32F4xx)
+#include "stm32f4xx_hal.h"
+#else
+#error "Unsupported STM32 family"
+#endif
 
 #ifdef __cplusplus
 extern "C" {
