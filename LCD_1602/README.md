@@ -18,6 +18,7 @@
 |---|---|
 | `Inc/lcd1602.h` | Публичный API |
 | `Src/lcd1602.c` | Реализация |
+| `Example/lcd1602_menu_example.c` | Меню на две строки, управляемое энкодером |
 
 Положите заголовок в `Core/Inc`, исходник в `Core/Src` и добавьте его в сборку
 (`target_sources()` в CMake или в проект STM32CubeIDE). Проще подключить библиотеку
@@ -88,29 +89,39 @@ HAL_StatusTypeDef LCD1602_CreateChar(const LCD1602 *lcd, uint8_t location,
 
 ## Пример
 
-Вызывать `lcdSetup()` после `MX_I2C1_Init()`, `lcdShow()` — когда нужно обновить
-экран.
+Меню на две строки, которым управляет энкодер с кнопкой из библиотеки
+[EncButton](../EncButton/README.md). Верхняя строка показывает пункт, нижняя —
+его значение. Вращение листает список, клик входит в пункт и меняет значение,
+удержание возвращает к списку.
+
+Энкодер опрашивается раз в миллисекунду, поэтому `encButtonTick()` вызывается из
+`SysTick_Handler()`, а само меню — из главного цикла.
 
 ```c
 #include "lcd1602.h"
+#include "encbutton.h"
 
 extern I2C_HandleTypeDef hi2c1;
-static LCD1602 lcd;
 
-void lcdSetup(void)
+static LCD1602 lcd;
+static EncButton encoder;
+
+/* после MX_I2C1_Init() и MX_GPIO_Init() */
+void menuSetup(void)
 {
-    LCD1602_Init(&lcd, &hi2c1, 0x27);   /* или 0x3F, если 0x27 молчит */
-    LCD1602_PrintAt(&lcd, 0, 0, "Hello, STM32!");
+    LCD1602_Init(&lcd, &hi2c1, 0x27);
+    encButtonInit(&encoder);
 }
 
-void lcdShow(int temperature)
+/* из SysTick_Handler(), строго раз в 1 мс */
+void menuTick(void)
 {
-    char line[17];
-
-    snprintf(line, sizeof(line), "T = %d C", temperature);
-    LCD1602_PrintAt(&lcd, 0, 1, line);
+    encButtonTick(&encoder);
 }
 ```
+
+Полный пример с перерисовкой экрана и обработкой клика — в
+`Example/lcd1602_menu_example.c`.
 
 ## Если не работает
 
